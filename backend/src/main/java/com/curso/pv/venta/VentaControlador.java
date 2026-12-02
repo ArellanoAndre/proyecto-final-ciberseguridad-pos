@@ -88,7 +88,6 @@ public class VentaControlador {
         return servicio.porCliente(clienteId);
     }
 
-    // VULNERABILIDAD (BAC): no se comprueba que la venta pertenezca al usuario
     @GetMapping("/{id}")
     public Venta obtener(@PathVariable Long id) {
         return servicio.obtener(id);
@@ -99,7 +98,6 @@ public class VentaControlador {
         return servicio.itemsDe(id);
     }
 
-    // VULNERABILIDAD (BAC): cualquiera puede anular una venta
     @PostMapping("/{id}/anular")
     public Venta anular(@PathVariable Long id, @RequestParam(required = false) String motivo) {
         return servicio.anular(id, motivo);

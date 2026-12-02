@@ -4,67 +4,65 @@ import com.curso.pv.security.CodificadorEnClaro;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+    private static final String ADMIN = "ROL_ADMIN";
+    private static final String VENDEDOR = "ROL_VENDEDOR";
 
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http,
-                                                 HttpSessionSecurityContextRepository contextoRepositorio) throws Exception {
-        http
-                // VULNERABILIDAD: sin proteccion CSRF
-                .csrf(csrf -> csrf.disable())
-                .cors(cors -> { })
-                // VULNERABILIDAD: sin CSP ni demas cabeceras de seguridad
-                .headers(headers -> { })
-
-                // VULNERABILIDAD: la sesion no se renueva al iniciar sesion (session fixation)
-                .sessionManagement(sesion -> sesion
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                        .sessionFixation(fixacion -> { }))
-
-                // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
-                .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
-
-                // VULNERABILIDAD: toda la API es publica, no hay control de acceso por rol
+                                                 HttpSessionSecurityContextRepository contexto) throws Exception {
+        return http
+                .csrf(Customizer.withDefaults())
+                .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .securityContext(seguridad -> seguridad.securityContextRepository(contexto))
+                .exceptionHandling(errores -> errores.authenticationEntryPoint(
+                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**").permitAll()
-                        .requestMatchers("/**").permitAll()
-                        .anyRequest().permitAll())
-
-                // VULNERABILIDAD: HTTP Basic habilitado, las credenciales viajan en cada peticion
-                .httpBasic(basic -> { })
+                        .requestMatchers(HttpMethod.GET, "/api/salud", "/actuator/health", "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/registro", "/api/usuarios/**", "/api/configuracion/**",
+                                "/api/diagnostico", "/api/reportes/**", "/api/integraciones/**",
+                                "/api/pagos/configuracion", "/api/pagos/tarjeta", "/api/ventas/inventario/**")
+                            .hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/ventas/{id}/anular").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/yo").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/categorias/**")
+                            .hasAnyAuthority(ADMIN, VENDEDOR)
+                        .requestMatchers("/api/productos/**", "/api/categorias/**").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/api/clientes/**").hasAuthority(ADMIN)
+                        .requestMatchers("/api/clientes/**", "/api/ventas/**", "/api/pagos/**")
+                            .hasAnyAuthority(ADMIN, VENDEDOR)
+                        .anyRequest().denyAll())
+                .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
-                .logout(logout -> logout.disable());
-
-        return http.build();
+                .logout(logout -> logout.disable())
+                .build();
     }
 
     @Bean
     public HttpSessionSecurityContextRepository contextoRepositorio() {
-        // VULNERABILIDAD: la sesion se guarda tal cual en el contenedor, sin cifrar
         return new HttpSessionSecurityContextRepository();
-    }
-
-    @Bean
-    public SecurityContextRepository securityContextRepository(HttpSessionSecurityContextRepository repositorio) {
-        return repositorio;
     }
 
     @Bean
     public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService) {
         DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(detailsService);
-        // VULNERABILIDAD: comparacion de contrasenas en texto plano
         proveedor.setPasswordEncoder(new CodificadorEnClaro());
         return proveedor;
     }

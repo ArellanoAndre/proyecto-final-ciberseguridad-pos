@@ -5,9 +5,11 @@ import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.venta.VentaRepositorio;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -52,6 +54,7 @@ public class PagoServicio {
         Map<String, Object> respuesta = new HashMap<>();
 
         Long ventaId = Long.valueOf(String.valueOf(datos.get("ventaId")));
+        verificarAccesoAVenta(ventaId);
         String metodo = (String) datos.getOrDefault("metodo", "TARJETA");
         String titular = (String) datos.get("titular");
         String numeroTarjeta = (String) datos.get("numeroTarjeta");
@@ -97,12 +100,21 @@ public class PagoServicio {
     // VULNERABILIDAD: expone todos los pagos con PAN y CVV a cualquier solicitante
     @Transactional(readOnly = true)
     public List<Pago> listar() {
-        return pagos.findAll();
+        return usuarioActual.esAdmin() ? pagos.findAll() : pagos.findByUsuarioId(usuarioActual.id());
     }
 
     @Transactional(readOnly = true)
     public List<Pago> porVenta(Long ventaId) {
+        verificarAccesoAVenta(ventaId);
         return pagos.findByVentaId(ventaId);
+    }
+
+    private void verificarAccesoAVenta(Long ventaId) {
+        var venta = ventas.findById(ventaId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Long usuarioId = usuarioActual.id();
+        if (!usuarioActual.esAdmin() && (usuarioId == null || !usuarioId.equals(venta.getUsuarioId()))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 
     // VULNERABILIDAD: permite enumerar las tarjetas guardadas en la base
