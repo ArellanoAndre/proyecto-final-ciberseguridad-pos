@@ -1,6 +1,5 @@
 package com.curso.pv.config;
 
-import com.curso.pv.security.CodificadorEnClaro;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +12,8 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -61,10 +62,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService) {
+    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService,
+                                                               PasswordEncoder codificador) {
         DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(detailsService);
-        proveedor.setPasswordEncoder(new CodificadorEnClaro());
+        proveedor.setPasswordEncoder(codificador);
         return proveedor;
+    }
+
+    @Bean
+    public PasswordEncoder codificador() {
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean
