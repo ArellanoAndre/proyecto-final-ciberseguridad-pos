@@ -45,7 +45,7 @@ INSERT INTO categorias (nombre, descripcion) VALUES
 INSERT INTO productos (sku, nombre, descripcion, precio, costo, stock, stock_minimo, categoria_id) VALUES
   ('BEB-001', 'Gaseosa Cola 500ml',      'Refresco de cola. <b>Promocion 2x1</b> en combos',           5.50,  3.20, 120, 20, 1),
   ('BEB-002', 'Agua Mineral 625ml',      'Agua mineral sin gas',                                     2.00,  0.90, 200, 30, 1),
-  ('BEB-003', 'Jugo de Naranja 1L',      'Jugo 100% natural <script>alert("xss-producto")</script>', 6.75,  4.10, 60,  15, 1),
+  ('BEB-003', 'Jugo de Naranja 1L',      'Jugo 100% natural Descripción de prueba', 6.75,  4.10, 60,  15, 1),
   ('BEB-004', 'Cerveza Pilsen 330ml',    'Cerveza pilsen importada',                                 8.90,  6.00, 45,  10, 1),
   ('ABA-001', 'Arroz Extra 5kg',         'Arroz de grano largo, bolsa de 5 kilos',                   22.00, 18.50, 35, 10, 2),
   ('ABA-002', 'Aceite Vegetal 1L',       'Aceite vegetal de girasol',                                  14.50, 11.20, 28,  8, 2),
@@ -88,33 +88,18 @@ INSERT INTO venta_items (venta_id, producto_id, descripcion, cantidad, precio_un
 -- Pagos de ejemplo
 -- VULNERABILIDAD: PAN y CVV almacenados sin cifrar
 -- ------------------------------------------------------------
-INSERT INTO pagos (venta_id, metodo, titular, numero_tarjeta, cvv, fecha_vencimiento, monto, estado, referencia) VALUES
-  (1, 'TARJETA', 'MARIA GOMEZ',     '4111111111111111', '123', '12/27', 40.70,  'APROBADO', 'TXN-8F3A21C9'),
-  (2, 'EFECTIVO','CARLOS RAMIREZ',  NULL,               NULL,  NULL,     50.72,  'APROBADO', 'TXN-2B7E44D1'),
-  (3, 'TARJETA', 'LUCIA FERNANDEZ', '5555555555554444', '456', '08/26', 15.23,  'APROBADO', 'TXN-5C1D9A77'),
-  (4, 'TARJETA', 'JORGE DIAZ',      '4222222222222',    '321', '03/28', 69.38,  'APROBADO', 'TXN-9E4F60B2');
+INSERT INTO pagos (venta_id, metodo, monto, estado, referencia, procesado_en) VALUES
+  (1, 'TARJETA', 40.70, 'APROBADO', 'TXN-8F3A21C9', CURRENT_TIMESTAMP),
+  (2, 'EFECTIVO', 50.72, 'APROBADO', 'TXN-2B7E44D1', CURRENT_TIMESTAMP),
+  (3, 'TARJETA', 15.23, 'APROBADO', 'TXN-5C1D9A77', CURRENT_TIMESTAMP),
+  (4, 'TARJETA', 69.38, 'APROBADO', 'TXN-9E4F60B2', CURRENT_TIMESTAMP);
 
 -- ------------------------------------------------------------
 -- Configuracion
 -- VULNERABILIDAD: credenciales y claves de servicios guardadas
 -- en texto plano dentro de la base de datos
 -- ------------------------------------------------------------
-INSERT INTO configuracion (clave, valor, categoria) VALUES
-  ('pasarela.api.key',      'sk_live_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c',              'PAGADERA'),
-  ('pasarela.secret',       's3cr3t-pasarela-que-nunca-deberia-estar-aqui',          'PAGADERA'),
-  ('correo.admin',          'admin@puntoventa.local',                                'CORREO'),
-  ('correo.password',       'correo-admin-2024',                                     'CORREO'),
-  ('impuesto.porcentaje',   '19.00',                                                'VENTAS'),
-  ('tienda.nombre',         'Supermercado El Vendedor',                              'GENERAL'),
-  ('tienda.direccion',      'Av. Principal 1234, Ciudad Internacional',              'GENERAL'),
-  ('jwt.secret',            'clave-jwt-insegura-de-larga-utilizada-para-firmar',    'SEGURIDAD'),
-  ('session.timeout.dias',  '30',                                                   'SEGURIDAD');
-
 -- ------------------------------------------------------------
 -- Auditoria
 -- VULNERABILIDAD: se registran passwords y datos de tarjeta en claro
 -- ------------------------------------------------------------
-INSERT INTO auditoria (usuario_id, username, accion, entidad, entidad_id, detalles, ip) VALUES
-  (1, 'admin', 'LOGIN', 'SESION', NULL, '{"username":"admin","password":"admin"}', '127.0.0.1'),
-  (3, 'vendedor', 'LOGIN', 'SESION', NULL, '{"username":"vendedor","password":"vendedor"}', '127.0.0.1'),
-  (1, 'admin', 'LOGOUT', 'SESION', NULL, '{"username":"admin","password":"admin"}', '127.0.0.1');

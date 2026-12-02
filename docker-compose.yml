@@ -1,76 +1,54 @@
-name: punto-venta-no-seguro
+name: pos-entrega
 
 services:
-
   mysql:
     image: mysql:8.4
-    container_name: pv-mysql
     restart: unless-stopped
     environment:
-      # VULNERABILIDAD: usuario root con password debil
-      MYSQL_ROOT_PASSWORD: root123
       MYSQL_DATABASE: punto_venta
-      MYSQL_USER: app
-      MYSQL_PASSWORD: app123
-    command: >
-      --local-infile=1
-      --log-bin-trust-function-creators=1
-      --skip-name-resolve=0
-    ports:
-      - "127.0.0.1:3307:3306"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD en .env}
+      MYSQL_USER: ${MYSQL_USER:-pos_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD en .env}
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    networks:
-      - pv-net
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 4s
+      timeout: 3s
+      retries: 25
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: pv-backend
+    image: pos-entrega/backend:${POS_RELEASE:-dev}
+    build: ./backend
     restart: unless-stopped
     depends_on:
       mysql:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/punto_venta?useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/punto_venta?sslMode=DISABLED&allowPublicKeyRetrieval=true
+      MYSQL_USER: ${MYSQL_USER:-pos_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD en .env}
       POS_ADMIN_USERNAME: ${POS_ADMIN_USERNAME:-admin}
       POS_ADMIN_PASSWORD: ${POS_ADMIN_PASSWORD:-}
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root123
-    ports:
-      - "127.0.0.1:8080:8080"
+      POS_COOKIE_SECURE: ${POS_COOKIE_SECURE:-false}
     volumes:
-      - ./backend/logs:/app/logs
-      - ./backend/uploads:/app/uploads
-    networks:
-      - pv-net
+      - uploads-data:/app/uploads
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: pv-frontend
+    image: pos-entrega/frontend:${POS_RELEASE:-dev}
+    build: ./frontend
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_started
     ports:
-      - "127.0.0.1:5173:80"
-    networks:
-      - pv-net
+      - "127.0.0.1:${POS_HTTP_PORT:-5173}:80"
 
   adminer:
     image: adminer:5
-    container_name: pv-adminer
-    restart: unless-stopped
+    profiles: [herramientas]
     environment:
       ADMINER_DEFAULT_SERVER: mysql
     ports:
@@ -78,12 +56,7 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    networks:
-      - pv-net
 
 volumes:
   mysql-data:
-
-networks:
-  pv-net:
-    driver: bridge
+  uploads-data:

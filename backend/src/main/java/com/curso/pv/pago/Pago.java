@@ -24,20 +24,6 @@ public class Pago {
     @Column(name = "metodo", nullable = false)
     private String metodo = "TARJETA";
 
-    @Column(name = "titular")
-    private String titular;
-
-    // VULNERABILIDAD: el PAN completo se guarda sin cifrar en reposo
-    @Column(name = "numero_tarjeta")
-    private String numeroTarjeta;
-
-    // VULNERABILIDAD: el CVV se almacena, cuando nunca deberia guardarse
-    @Column(name = "cvv")
-    private String cvv;
-
-    @Column(name = "fecha_vencimiento")
-    private String fechaVencimiento;
-
     @Column(name = "monto", nullable = false)
     private BigDecimal monto = BigDecimal.ZERO;
 
@@ -72,38 +58,6 @@ public class Pago {
 
     public void setMetodo(String metodo) {
         this.metodo = metodo;
-    }
-
-    public String getTitular() {
-        return titular;
-    }
-
-    public void setTitular(String titular) {
-        this.titular = titular;
-    }
-
-    public String getNumeroTarjeta() {
-        return numeroTarjeta;
-    }
-
-    public void setNumeroTarjeta(String numeroTarjeta) {
-        this.numeroTarjeta = numeroTarjeta;
-    }
-
-    public String getCvv() {
-        return cvv;
-    }
-
-    public void setCvv(String cvv) {
-        this.cvv = cvv;
-    }
-
-    public String getFechaVencimiento() {
-        return fechaVencimiento;
-    }
-
-    public void setFechaVencimiento(String fechaVencimiento) {
-        this.fechaVencimiento = fechaVencimiento;
     }
 
     public BigDecimal getMonto() {
