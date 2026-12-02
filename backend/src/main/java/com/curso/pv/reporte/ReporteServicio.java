@@ -4,6 +4,7 @@ import com.curso.pv.venta.Venta;
 import com.curso.pv.venta.VentaRepositorio;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class ReporteServicio {
@@ -86,16 +88,12 @@ public class ReporteServicio {
         return resumen;
     }
 
-    /**
-     * VULNERABILIDAD: el reporte se construye con concatenacion de strings y se
-     * devuelve como HTML sin escapar. El nombre del filtro allows inyectar
-     * etiquetas y ejecutar scripts en el navegador (XSS).
-     */
     @Transactional(readOnly = true)
     public String exportarHtml(String nombreCliente, String estado) {
         StringBuilder html = new StringBuilder();
         html.append("<h2>Reporte de ventas</h2>");
-        html.append("<p>Filtro: cliente=").append(nombreCliente).append(", estado=").append(estado).append("</p>");
+        html.append("<p>Filtro: cliente=").append(escaparHtml(nombreCliente))
+                .append(", estado=").append(escaparHtml(estado)).append("</p>");
         html.append("<table border='1'><tr><th>Folio</th><th>Total</th><th>Estado</th></tr>");
 
         String sql = "SELECT folio, total, estado FROM ventas "
@@ -104,16 +102,20 @@ public class ReporteServicio {
              Statement statement = conexion.createStatement();
              ResultSet rs = statement.executeQuery(sql)) {
             while (rs.next()) {
-                html.append("<tr><td>").append(rs.getString("folio")).append("</td>")
+                html.append("<tr><td>").append(escaparHtml(rs.getString("folio"))).append("</td>")
                         .append("<td>").append(rs.getBigDecimal("total")).append("</td>")
-                        .append("<td>").append(rs.getString("estado")).append("</td></tr>");
+                        .append("<td>").append(escaparHtml(rs.getString("estado"))).append("</td></tr>");
             }
         } catch (Exception error) {
-            html.append("<tr><td colspan='3'>").append(error.getMessage()).append("</td></tr>");
+            html.append("<tr><td colspan='3'>No se pudo generar el reporte.</td></tr>");
         }
 
         html.append("</table>");
         return html.toString();
+    }
+
+    private String escaparHtml(String valor) {
+        return HtmlUtils.htmlEscape(Objects.toString(valor, ""));
     }
 
     /**
