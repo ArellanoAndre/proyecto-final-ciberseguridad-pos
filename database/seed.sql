@@ -11,10 +11,10 @@ USE punto_venta;
 -- contra otros servicios, no hay hashing con salt)
 -- ------------------------------------------------------------
 INSERT INTO usuarios (username, password, nombre, email, rol, activo) VALUES
-  ('admin',    'admin',    'Administrador General', 'admin@puntoventa.local',    'ADMIN',   1),
-  ('admin2',   '123456',   'Segundo Administrador', 'admin2@puntoventa.local',   'ADMIN',   1),
-  ('vendedor', 'vendedor', 'Vendedor Mostrador',    'vendedor@puntoventa.local', 'VENDEDOR', 1),
-  ('cajero',   'cajero',   'Cajero Turno Manana',   'cajero@puntoventa.local',   'VENDEDOR', 1);
+  ('admin',    '',    'Administrador General', 'admin@puntoventa.local',    'ADMIN',   0),
+  ('admin2',   '',   'Segundo Administrador', 'admin2@puntoventa.local',   'ADMIN',   0),
+  ('vendedor', '', 'Vendedor Mostrador',    'vendedor@puntoventa.local', 'VENDEDOR', 0),
+  ('cajero',   '',   'Cajero Turno Manana',   'cajero@puntoventa.local',   'VENDEDOR', 0);
 
 -- ------------------------------------------------------------
 -- Clientes
