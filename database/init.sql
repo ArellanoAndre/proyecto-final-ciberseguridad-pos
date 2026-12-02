@@ -124,10 +124,6 @@ CREATE TABLE IF NOT EXISTS pagos (
   id                BIGINT AUTO_INCREMENT PRIMARY KEY,
   venta_id          BIGINT NOT NULL,
   metodo            VARCHAR(30) NOT NULL DEFAULT 'TARJETA' COMMENT 'TARJETA | EFECTIVO | TRANSFERENCIA',
-  titular           VARCHAR(120),
-  numero_tarjeta    VARCHAR(25)  COMMENT 'PAN completo en claro',
-  cvv               VARCHAR(10)  COMMENT 'CVV en claro',
-  fecha_vencimiento VARCHAR(10),
   monto             DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   estado            VARCHAR(30) NOT NULL DEFAULT 'APROBADO',
   referencia        VARCHAR(60),
@@ -186,6 +182,3 @@ CREATE TABLE IF NOT EXISTS auditoria (
 ) ENGINE=InnoDB;
 
 -- VULNERABILIDAD: cuenta con privilegios amplios adicional
-CREATE USER IF NOT EXISTS 'app'@'%' IDENTIFIED BY 'app123';
-GRANT ALL PRIVILEGES ON punto_venta.* TO 'app'@'%';
-FLUSH PRIVILEGES;
