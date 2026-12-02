@@ -46,15 +46,13 @@ public class ProductoServicio {
         return productos.findAll();
     }
 
-    // VULNERABILIDAD (SQLi): el texto se concatena en la consulta nativa
     @Transactional(readOnly = true)
     public List<?> buscar(String texto) {
         return consultas.buscar(texto);
     }
 
-    // VULNERABILIDAD (SQLi): los limites de precio se interpolan sin validar
     @Transactional(readOnly = true)
-    public List<?> buscarPorRango(String minimo, String maximo) {
+    public List<?> buscarPorRango(BigDecimal minimo, BigDecimal maximo) {
         return consultas.buscarPorRango(minimo, maximo);
     }
 
@@ -75,7 +73,6 @@ public class ProductoServicio {
 
     @Transactional(readOnly = true)
     public List<?> buscarCategorias(String texto) {
-        // VULNERABILIDAD (SQLi)
         return consultasCategoria.buscar(texto);
     }
 
