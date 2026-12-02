@@ -19,17 +19,15 @@ public class UsuariosDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // VULNERABILIDAD (SQLi): la busqueda concatena el username en el SQL,
-        // por lo que es posible iniciar sesion sin conocer credenciales validas
         Usuario usuario = consultas.porUsername(username);
 
         if (usuario == null) {
-            throw new UsernameNotFoundException("Usuario no encontrado: " + username);
+            throw new UsernameNotFoundException("Usuario no encontrado");
         }
 
         return User.withUsername(usuario.getUsername())
                 .password(usuario.getPassword())
-                .authorities(CodificadorEnClaro.autoridadesDe(usuario.getRol()))
+                .authorities("ROL_" + usuario.getRol())
                 .disabled(!Boolean.TRUE.equals(usuario.getActivo()))
                 .build();
     }

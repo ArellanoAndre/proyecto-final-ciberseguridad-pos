@@ -42,6 +42,8 @@ services:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/punto_venta?useSSL=false&allowPublicKeyRetrieval=true
+      POS_ADMIN_USERNAME: ${POS_ADMIN_USERNAME:-admin}
+      POS_ADMIN_PASSWORD: ${POS_ADMIN_PASSWORD:-}
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: root123
     ports:
