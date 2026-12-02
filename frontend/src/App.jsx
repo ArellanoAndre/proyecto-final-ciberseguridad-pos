@@ -3,7 +3,6 @@ import { ProveedorAuth, useAuth } from './auth/ContextoAuth.jsx'
 import Layout from './layout/Layout.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Login from './pages/Login.jsx'
-import Registro from './pages/Registro.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Productos from './pages/Productos.jsx'
 import ProductoForm from './pages/ProductoForm.jsx'
@@ -18,9 +17,6 @@ import Usuarios from './pages/Usuarios.jsx'
 import Diagnostico from './pages/Diagnostico.jsx'
 import NoEncontrado from './pages/NoEncontrado.jsx'
 
-// VULNERABILIDAD (BAC): el guard solo mira el rol guardado en localStorage,
-// que el usuario puede editar desde el navegador. La API tampoco valida nada,
-// asi que la proteccion es puramente cosmetica.
 function RutaProtegida({ children, soloAdmin = false }) {
   const { usuario, cargando, esAdmin } = useAuth()
 
@@ -38,7 +34,6 @@ function App() {
         <ProveedorAuth>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/registro" element={<Registro />} />
 
             <Route
               element={
@@ -57,8 +52,8 @@ function App() {
               <Route path="/pagos" element={<Pagos />} />
               <Route path="/facturas" element={<Facturas />} />
               <Route path="/facturas/:id" element={<FacturaDetalle />} />
-              <Route path="/reportes" element={<Reportes />} />
-              <Route path="/diagnostico" element={<Diagnostico />} />
+              <Route path="/reportes" element={<RutaProtegida soloAdmin><Reportes /></RutaProtegida>} />
+              <Route path="/diagnostico" element={<RutaProtegida soloAdmin><Diagnostico /></RutaProtegida>} />
               <Route
                 path="/usuarios"
                 element={
