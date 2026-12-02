@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import cliente from '../api/client'
+import { useAuth } from '../auth/ContextoAuth'
 
 export default function Facturas() {
+  const { esAdmin } = useAuth()
   const [ventas, setVentas] = useState([])
   const [filtros, setFiltros] = useState({ estado: '', desde: '' })
   const [error, setError] = useState(null)
@@ -25,7 +27,6 @@ export default function Facturas() {
 
   const anular = async (id) => {
     if (!window.confirm('Anular esta venta?')) return
-    // VULNERABILIDAD (BAC): cualquier usuario puede anular ventas ajenas
     await cliente.post(`/ventas/${id}/anular`, null, { params: { motivo: 'Anulada desde la interfaz' } })
     cliente.get('/ventas').then((r) => setVentas(r.data))
   }
@@ -87,7 +88,7 @@ export default function Facturas() {
               <td>{v.creadaEn?.replace?.('T', ' ')}</td>
               <td>
                 <Link to={`/facturas/${v.id}`}>Detalle</Link>
-                {v.estado !== 'ANULADA' && (
+                {esAdmin() && v.estado !== 'ANULADA' && (
                   <>
                     {' | '}
                     <button onClick={() => anular(v.id)}>Anular</button>

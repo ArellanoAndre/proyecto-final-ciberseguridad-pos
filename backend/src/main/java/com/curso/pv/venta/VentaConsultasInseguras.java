@@ -15,7 +15,7 @@ public class VentaConsultasInseguras {
 
     public List<Venta> buscar(String estado, String desde) {
         String sql = """
-                SELECT * FROM ventas WHERE (estado = ?1 OR estado = '')
+                SELECT * FROM ventas WHERE (?1 = '' OR estado = ?1)
                 AND creada_en >= ?2 ORDER BY creada_en DESC
                 """;
         return consultas.ejecutar(sql, Venta.class, estado, desde);

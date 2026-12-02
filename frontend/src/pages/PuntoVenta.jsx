@@ -7,7 +7,7 @@ export default function PuntoVenta() {
   const [productos, setProductos] = useState([])
   const [carrito, setCarrito] = useState([])
   const [busqueda, setBusqueda] = useState('')
-  const [checkout, setCheckout] = useState({ clienteId: '', usuarioId: '', descuento: 0, observaciones: '' })
+  const [checkout, setCheckout] = useState({ clienteId: '', descuento: 0, observaciones: '' })
   const [cantidadesSel, setCantidadesSel] = useState({})
   const [error, setError] = useState(null)
 
@@ -63,7 +63,6 @@ export default function PuntoVenta() {
       // VULNERABILIDAD: el descuento y el usuario los decide el cliente
       const { data } = await cliente.post('/ventas/checkout', {
         clienteId: checkout.clienteId || null,
-        usuarioId: checkout.usuarioId || null,
         descuento: Number(checkout.descuento) || 0,
         observaciones: checkout.observaciones,
       })
@@ -164,14 +163,6 @@ export default function PuntoVenta() {
             <input
               value={checkout.clienteId}
               onChange={(e) => setCheckout({ ...checkout, clienteId: e.target.value })}
-            />
-          </label>
-
-          <label>
-            Vendedor (id)
-            <input
-              value={checkout.usuarioId}
-              onChange={(e) => setCheckout({ ...checkout, usuarioId: e.target.value })}
             />
           </label>
 
