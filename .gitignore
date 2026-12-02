@@ -10,7 +10,8 @@ frontend/dist/
 
 # Entorno
 .env
-.env.local
+.env.*
+!.env.example
 
 # IDE
 .idea/
