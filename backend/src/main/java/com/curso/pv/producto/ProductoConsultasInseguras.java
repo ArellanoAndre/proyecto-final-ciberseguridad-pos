@@ -3,40 +3,36 @@ package com.curso.pv.producto;
 import com.curso.pv.common.ConsultasInseguras;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * VULNERABILIDAD (SQLi): implementacion custom de ProductoRepositorio que arma
- * el SQL con concatenacion en tiempo de ejecucion.
- */
 @Repository
 public class ProductoConsultasInseguras {
-
     private final ConsultasInseguras consultas;
 
     public ProductoConsultasInseguras(ConsultasInseguras consultas) {
         this.consultas = consultas;
     }
 
-    public List<?> buscar(String texto) {
-        String valor = ConsultasInseguras.crudo(texto);
-        String sql = "SELECT * FROM productos "
-                + "WHERE (LOWER(nombre) LIKE '%" + valor + "%' OR LOWER(sku) LIKE '%" + valor + "%') "
-                + "AND activo = true ORDER BY nombre";
-        return consultas.ejecutar(sql, Producto.class);
+    public List<Producto> buscar(String texto) {
+        String sql = """
+                SELECT * FROM productos
+                WHERE (LOWER(nombre) LIKE LOWER(?1) OR LOWER(sku) LIKE LOWER(?1))
+                AND activo = true ORDER BY nombre
+                """;
+        return consultas.ejecutar(sql, Producto.class, ConsultasInseguras.patron(texto));
     }
 
-    public List<?> buscarPorRango(String minimo, String maximo) {
-        String sql = "SELECT * FROM productos "
-                + "WHERE precio >= '" + ConsultasInseguras.crudo(minimo) + "' "
-                + "AND precio <= '" + ConsultasInseguras.crudo(maximo) + "' "
-                + "AND activo = true ORDER BY precio DESC";
-        return consultas.ejecutar(sql, Producto.class);
+    public List<Producto> buscarPorRango(BigDecimal minimo, BigDecimal maximo) {
+        String sql = """
+                SELECT * FROM productos WHERE precio >= ?1 AND precio <= ?2
+                AND activo = true ORDER BY precio DESC
+                """;
+        return consultas.ejecutar(sql, Producto.class, minimo, maximo);
     }
 
     public Producto porSku(String sku) {
-        String sql = "SELECT * FROM productos WHERE LOWER(sku) = '" + ConsultasInseguras.crudo(sku) + "'";
-        List<?> resultado = consultas.ejecutar(sql, Producto.class);
-        return resultado.isEmpty() ? null : (Producto) resultado.get(0);
+        String sql = "SELECT * FROM productos WHERE LOWER(sku) = LOWER(?1)";
+        return consultas.ejecutar(sql, Producto.class, sku).stream().findFirst().orElse(null);
     }
 }
