@@ -37,7 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/salud", "/actuator/health", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/registro", "/api/usuarios/**",
-                                "/api/reportes/**", "/api/integraciones/**", "/api/ventas/inventario/**")
+                                "/api/reportes/**", "/api/ventas/inventario/**")
                             .hasAuthority(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/ventas/{id}/anular").hasAuthority(ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
