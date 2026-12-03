@@ -1,0 +1,26 @@
+[
+  {
+    "fase": "Candidata",
+    "commit": "5aa2140",
+    "salud": 200,
+    "mysql_conservado": true,
+    "frontend": "pos-entrega/frontend:5aa2140",
+    "backend": "pos-entrega/backend:5aa2140"
+  },
+  {
+    "fase": "Rollback",
+    "commit": "2b6628c",
+    "salud": 200,
+    "mysql_conservado": true,
+    "frontend": "pos-entrega/frontend:2b6628c",
+    "backend": "pos-entrega/backend:2b6628c"
+  },
+  {
+    "fase": "Candidata restaurada",
+    "commit": "5aa2140",
+    "salud": 200,
+    "mysql_conservado": true,
+    "frontend": "pos-entrega/frontend:5aa2140",
+    "backend": "pos-entrega/backend:5aa2140"
+  }
+]
