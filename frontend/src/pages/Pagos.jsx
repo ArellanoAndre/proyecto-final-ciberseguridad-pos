@@ -1,164 +1,78 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import cliente from '../api/client'
 
-const METODOS = ['TARJETA', 'EFECTIVO', 'TRANSFERENCIA']
+const vacio = { ventaId: '', metodo: 'EFECTIVO', monto: '' }
 
 export default function Pagos() {
-  const navegar = useNavigate()
   const [pagos, setPagos] = useState([])
-  const [numero, setNumero] = useState('')
-  const [form, setForm] = useState({
-    ventaId: '',
-    metodo: 'TARJETA',
-    titular: '',
-    numeroTarjeta: '',
-    cvv: '',
-    fechaVencimiento: '',
-    monto: '',
-  })
-  const [respuesta, setRespuesta] = useState(null)
-  const [error, setError] = useState(null)
+  const [form, setForm] = useState(vacio)
+  const [estado, setEstado] = useState('')
 
-  const cargar = () => cliente.get('/pagos').then((r) => setPagos(r.data))
+  const cargar = () => cliente.get('/pagos').then(({ data }) => setPagos(data))
+
+  useEffect(() => {
+    cargar().catch(() => setEstado('No se pudieron cargar los pagos.'))
+  }, [])
 
   const procesar = async (evento) => {
     evento.preventDefault()
-    setError(null)
+    setEstado('')
     try {
-      // VULNERABILIDAD: los datos de la tarjeta viajan completos al backend
-      // y se guardan sin cifrar; ademas se imprimen en la consola del navegador
-      console.log('Datos de tarjeta enviados:', form)
-      const { data } = await cliente.post('/pagos/procesar', form)
-      setRespuesta(data)
-      cargar()
-    } catch (e) {
-      setError(e.response?.data ?? e.message)
-    }
-  }
-
-  const buscarTarjeta = async (evento) => {
-    evento.preventDefault()
-    try {
-      // VULNERABILIDAD: permite enumerar los pagos guardados por numero de tarjeta
-      const { data } = await cliente.get('/pagos/tarjeta', { params: { numero } })
-      setPagos(data)
-    } catch (e) {
-      setError(e.response?.data ?? e.message)
+      const { data } = await cliente.post('/pagos/procesar', {
+        ventaId: Number(form.ventaId),
+        metodo: form.metodo,
+        monto: Number(form.monto),
+      })
+      setEstado('Pago simulado registrado. Referencia ' + data.referencia)
+      setForm(vacio)
+      await cargar()
+    } catch {
+      setEstado('No se pudo registrar el pago simulado.')
     }
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <section>
       <h1>Pagos</h1>
-
-      <form onSubmit={procesar} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' }}>
+      <p>Los pagos son simulados.</p>
+      <form onSubmit={procesar} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <label>
-          Venta (id)
-          <input value={form.ventaId} onChange={(e) => setForm({ ...form, ventaId: e.target.value })} />
+          Venta (ID)
+          <input type="number" min="1" required value={form.ventaId}
+            onChange={(e) => setForm({ ...form, ventaId: e.target.value })} />
         </label>
-
         <label>
-          Metodo
+          Método
           <select value={form.metodo} onChange={(e) => setForm({ ...form, metodo: e.target.value })}>
-            {METODOS.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TARJETA">Tarjeta simulada</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
           </select>
         </label>
-
-        {form.metodo === 'TARJETA' && (
-          <>
-            <label>
-              Titular
-              <input value={form.titular} onChange={(e) => setForm({ ...form, titular: e.target.value })} />
-            </label>
-            <label>
-              Numero de tarjeta
-              <input
-                value={form.numeroTarjeta}
-                onChange={(e) => setForm({ ...form, numeroTarjeta: e.target.value })}
-              />
-            </label>
-            <label>
-              CVV
-              <input value={form.cvv} onChange={(e) => setForm({ ...form, cvv: e.target.value })} />
-            </label>
-            <label>
-              Vencimiento
-              <input
-                value={form.fechaVencimiento}
-                onChange={(e) => setForm({ ...form, fechaVencimiento: e.target.value })}
-              />
-            </label>
-          </>
-        )}
-
         <label>
           Monto
-          <input type="number" step="0.01" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value })} />
+          <input type="number" min="0.01" step="0.01" required value={form.monto}
+            onChange={(e) => setForm({ ...form, monto: e.target.value })} />
         </label>
-
-        <button type="submit">Procesar pago</button>
-        <button type="button" onClick={() => navegar('/punto-venta')}>
-          Ir al punto de venta
-        </button>
+        <button type="submit">Registrar pago</button>
       </form>
-
-      {respuesta && (
-        <pre style={{ background: '#dcfce7', padding: 12 }}>
-          Respuesta de la pasarela:{'\n'}
-          {JSON.stringify(respuesta, null, 2)}
-        </pre>
-      )}
-
-      {error && <pre style={{ color: 'crimson' }}>{JSON.stringify(error, null, 2)}</pre>}
-
-      <section>
-        <h2>Pagos registrados</h2>
-
-        <form onSubmit={buscarTarjeta} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-          <input placeholder="Buscar por numero de tarjeta" value={numero} onChange={(e) => setNumero(e.target.value)} />
-          <button type="submit">Buscar</button>
-          <button type="button" onClick={cargar}>
-            Ver todos
-          </button>
-        </form>
-
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Venta</th>
-              <th>Metodo</th>
-              <th>Titular</th>
-              <th>Tarjeta</th>
-              <th>CVV</th>
-              <th>Monto</th>
-              <th>Estado</th>
-              <th>Referencia</th>
+      {estado && <p role="status">{estado}</p>}
+      <table>
+        <thead>
+          <tr><th>Venta</th><th>Método</th><th>Monto</th><th>Estado</th><th>Referencia</th></tr>
+        </thead>
+        <tbody>
+          {pagos.map((pago) => (
+            <tr key={pago.id}>
+              <td>{pago.ventaId}</td>
+              <td>{pago.metodo}</td>
+              <td>{pago.monto}</td>
+              <td>{pago.estado}</td>
+              <td>{pago.referencia}</td>
             </tr>
-          </thead>
-          <tbody>
-            {pagos.map((p) => (
-              <tr key={p.id}>
-                <td>{p.id}</td>
-                <td>{p.ventaId}</td>
-                <td>{p.metodo}</td>
-                <td>{p.titular}</td>
-                {/* VULNERABILIDAD: PAN y CVV completos visibles para cualquiera */}
-                <td>{p.numeroTarjeta}</td>
-                <td>{p.cvv}</td>
-                <td>{p.monto}</td>
-                <td>{p.estado}</td>
-                <td>{p.referencia}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </div>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }

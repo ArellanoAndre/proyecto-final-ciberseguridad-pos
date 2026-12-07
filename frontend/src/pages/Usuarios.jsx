@@ -20,7 +20,6 @@ export default function Usuarios() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD (BAC): la API acepta el rol y la contrasena desde el cliente
       if (editando) {
         await cliente.put(`/usuarios/${editando}`, form)
       } else {
@@ -36,7 +35,6 @@ export default function Usuarios() {
 
   const buscar = async (evento) => {
     evento.preventDefault()
-    // VULNERABILIDAD (SQLi): el texto se concatena en la consulta
     const { data } = await cliente.get('/usuarios/buscar', { params: { texto } })
     setUsuarios(data)
   }
@@ -62,9 +60,9 @@ export default function Usuarios() {
           <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
         </label>
         <label>
-          {/* VULNERABILIDAD: el campo de contrasena se envia en texto plano */}
-          Contrasena
-          <input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          {editando ? 'Nueva contraseña (opcional)' : 'Contraseña'}
+          <input type="password" autoComplete="new-password" minLength={12} required={!editando} value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
         <label>
           Nombre
@@ -83,6 +81,13 @@ export default function Usuarios() {
         </label>
         <button type="submit">{editando ? 'Actualizar' : 'Crear'}</button>
         {editando && (
+          <label>
+            Activo
+            <input type="checkbox" checked={form.activo}
+              onChange={(e) => setForm({ ...form, activo: e.target.checked })} />
+          </label>
+        )}
+        {editando && (
           <button type="button" onClick={() => { setEditando(null); setForm(VACIO) }}>
             Cancelar
           </button>
@@ -96,8 +101,6 @@ export default function Usuarios() {
           <tr>
             <th>ID</th>
             <th>Usuario</th>
-            {/* VULNERABILIDAD: la contrasena se lista en la tabla de usuarios */}
-            <th>Contrasena</th>
             <th>Nombre</th>
             <th>Email</th>
             <th>Rol</th>
@@ -109,12 +112,14 @@ export default function Usuarios() {
             <tr key={u.id}>
               <td>{u.id}</td>
               <td>{u.username}</td>
-              <td>{u.password}</td>
               <td>{u.nombre}</td>
               <td>{u.email}</td>
               <td>{u.rol}</td>
               <td>
-                <button onClick={() => { setEditando(u.id); setForm(u) }}>Editar</button>
+                <button onClick={() => {
+                  setEditando(u.id)
+                  setForm({ username: u.username, password: '', nombre: u.nombre, email: u.email ?? '', rol: u.rol, activo: u.activo })
+                }}>Editar</button>
                 {' | '}
                 <button onClick={() => eliminar(u.id)}>Eliminar</button>
               </td>

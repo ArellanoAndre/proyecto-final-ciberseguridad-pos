@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -37,7 +38,7 @@ public class ProductoControlador {
     }
 
     @GetMapping("/rango")
-    public List<?> porRango(@RequestParam String minimo, @RequestParam String maximo) {
+    public List<?> porRango(@RequestParam BigDecimal minimo, @RequestParam BigDecimal maximo) {
         return servicio.buscarPorRango(minimo, maximo);
     }
 

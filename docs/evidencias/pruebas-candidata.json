@@ -1,0 +1,74 @@
+[
+  {
+    "prueba": "Frontend",
+    "resultado": 200
+  },
+  {
+    "prueba": "CSP en frontend",
+    "resultado": true
+  },
+  {
+    "prueba": "Salud del backend",
+    "resultado": "ok"
+  },
+  {
+    "prueba": "Productos sin sesión",
+    "resultado": 401
+  },
+  {
+    "prueba": "Inicio de sesión",
+    "resultado": 200
+  },
+  {
+    "prueba": "Rotación de sesión al ingresar",
+    "resultado": true
+  },
+  {
+    "prueba": "Cookie HttpOnly",
+    "resultado": true
+  },
+  {
+    "prueba": "Campos públicos de sesión",
+    "resultado": "autoridades,username"
+  },
+  {
+    "prueba": "Productos con administrador",
+    "resultado": 200
+  },
+  {
+    "prueba": "Consulta de precios parametrizada",
+    "resultado": 200
+  },
+  {
+    "prueba": "Catálogo precargado",
+    "resultado": true
+  },
+  {
+    "prueba": "Perfil administrativo",
+    "resultado": 200
+  },
+  {
+    "prueba": "API de usuarios omite contraseñas",
+    "resultado": true
+  },
+  {
+    "prueba": "Historial de pagos simulados",
+    "resultado": 200
+  },
+  {
+    "prueba": "API de pagos omite datos de tarjetas",
+    "resultado": true
+  },
+  {
+    "prueba": "Ruta de integración retirada",
+    "resultado": 403
+  },
+  {
+    "prueba": "Cierre de sesión",
+    "resultado": 204
+  },
+  {
+    "prueba": "Sesión invalidada",
+    "resultado": 401
+  }
+]

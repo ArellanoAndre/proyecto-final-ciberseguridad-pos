@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/ContextoAuth.jsx'
-import cliente from '../api/client'
 
 export default function Login() {
   const { login } = useAuth()
@@ -13,13 +12,12 @@ export default function Login() {
     evento.preventDefault()
     setError(null)
     try {
-      // VULNERABILIDAD: los datos se envian sin sanear ni validar en el cliente
       await login(form.username, form.password)
       navegar('/')
-    } catch (e) {
-      // VULNERABILIDAD: se muestra el detalle crudo devuelto por el servidor
-      const detalle = e.response?.data
-      setError(typeof detalle === 'string' ? detalle : JSON.stringify(detalle, null, 2))
+    } catch (error) {
+      setError(error.response?.status === 401
+        ? 'Usuario o contraseña incorrectos'
+        : 'No se pudo iniciar sesión')
     }
   }
 
@@ -50,20 +48,6 @@ export default function Login() {
 
         <button type="submit">Ingresar</button>
 
-        <p>
-          No tenes cuenta? <Link to="/registro">Registrate</Link>
-        </p>
-
-        <details>
-          <summary>Usuarios de prueba</summary>
-          <ul>
-            <li>admin / admin</li>
-            <li>vendedor / vendedor</li>
-          </ul>
-          <button type="button" onClick={() => cliente.get('/auth/sesion').then((r) => alert(JSON.stringify(r.data)))}>
-            Ver informacion de la sesion
-          </button>
-        </details>
       </form>
     </div>
   )

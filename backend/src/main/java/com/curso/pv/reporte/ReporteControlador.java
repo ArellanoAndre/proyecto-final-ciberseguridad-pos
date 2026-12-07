@@ -1,5 +1,6 @@
 package com.curso.pv.reporte;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -7,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -26,15 +28,15 @@ public class ReporteControlador {
         return servicio.resumen();
     }
 
-    // VULNERABILIDAD (SQLi): los filtros se concatenan en la consulta nativa
     @GetMapping("/ventas")
-    public List<Map<String, Object>> ventas(@RequestParam(defaultValue = "2000-01-01") String desde,
-                                            @RequestParam(defaultValue = "2099-12-31") String hasta,
+    public List<Map<String, Object>> ventas(@RequestParam(defaultValue = "2000-01-01")
+                                            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                            @RequestParam(defaultValue = "2099-12-31")
+                                            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
                                             @RequestParam(defaultValue = "COMPLETADA") String estado) {
         return servicio.ventasPorPeriodo(desde, hasta, estado);
     }
 
-    // VULNERABILIDAD: se devuelve HTML sin escapar -> XSS almacenado/reflejado
     @GetMapping(value = "/exportar/html", produces = MediaType.TEXT_HTML_VALUE)
     public String exportarHtml(@RequestParam(required = false) String nombreCliente,
                                @RequestParam(defaultValue = "COMPLETADA") String estado) {

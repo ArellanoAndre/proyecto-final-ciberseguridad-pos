@@ -6,10 +6,12 @@ import com.curso.pv.producto.ProductoRepositorio;
 import com.curso.pv.security.UsuarioActual;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -152,7 +154,6 @@ private final VentaRepositorio ventas;
         Venta venta = new Venta();
         venta.setFolio(generarFolio());
 
-        // VULNERABILIDAD (BAC): el clienteId y el usuarioId los elige el atacante
         Object clienteId = datos.get("clienteId");
         if (clienteId != null) {
             try {
@@ -160,16 +161,7 @@ private final VentaRepositorio ventas;
             } catch (NumberFormatException ignored) {
             }
         }
-        Object usuarioId = datos.get("usuarioId");
-        if (usuarioId != null) {
-            try {
-                venta.setUsuarioId(Long.valueOf(usuarioId.toString()));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (venta.getUsuarioId() == null) {
-            venta.setUsuarioId(usuarioActual.id());
-        }
+        venta.setUsuarioId(idUsuarioOperativo());
         venta.setObservaciones((String) datos.get("observaciones"));
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -256,29 +248,47 @@ private final VentaRepositorio ventas;
 
     @Transactional(readOnly = true)
     public List<Venta> listar() {
-        return ventas.findAll();
+        return usuarioActual.esAdmin() ? ventas.findAll() : ventas.findByUsuarioId(idUsuarioOperativo());
     }
 
-    // VULNERABILIDAD (SQLi + BAC): cualquiera puede consultar cualquier venta por id
     @Transactional(readOnly = true)
     public Venta obtener(Long id) {
-        return ventas.findById(id).orElse(null);
+        Venta venta = ventas.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!usuarioActual.esAdmin() && !idUsuarioOperativo().equals(venta.getUsuarioId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return venta;
     }
 
     @Transactional(readOnly = true)
     public List<VentaItem> itemsDe(Long ventaId) {
+        obtener(ventaId);
         return items.porVenta(ventaId);
     }
 
     @Transactional(readOnly = true)
-    public List<?> buscar(String estado, String desde) {
-        // VULNERABILIDAD: los filtros se concatenan en la consulta nativa
-        return consultasVenta.buscar(estado, desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+    public List<Venta> buscar(String estado, String desde) {
+        List<Venta> resultado = consultasVenta.buscar(estado == null ? "" : estado,
+                desde != null && !desde.isBlank() ? desde : "2000-01-01 00:00:00");
+        if (usuarioActual.esAdmin()) {
+            return resultado;
+        }
+        Long usuarioId = idUsuarioOperativo();
+        return resultado.stream().filter(venta -> usuarioId.equals(venta.getUsuarioId())).toList();
     }
 
     @Transactional(readOnly = true)
     public List<Venta> porCliente(Long clienteId) {
-        return ventas.findByClienteId(clienteId);
+        return usuarioActual.esAdmin() ? ventas.findByClienteId(clienteId)
+                : ventas.findByClienteIdAndUsuarioId(clienteId, idUsuarioOperativo());
+    }
+
+    private Long idUsuarioOperativo() {
+        Long id = usuarioActual.id();
+        if (id == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return id;
     }
 
     // VULNERABILIDAD (BAC): cualquier usuario puede anular una venta ajena

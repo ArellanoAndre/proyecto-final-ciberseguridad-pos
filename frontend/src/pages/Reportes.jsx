@@ -6,7 +6,6 @@ export default function Reportes() {
   const [resumen, setResumen] = useState(null)
   const [tablas, setTablas] = useState([])
   const [filtros, setFiltros] = useState({ desde: '2000-01-01', hasta: '2099-12-31', estado: 'COMPLETADA' })
-  const [url, setUrl] = useState('http://169.254.169.254/latest/meta-data/')
   const [salida, setSalida] = useState(null)
   const [error, setError] = useState(null)
 
@@ -29,18 +28,6 @@ export default function Reportes() {
     const ruta = formato === 'html' ? '/reportes/exportar/html' : '/reportes/exportar/csv'
     const { data } = await cliente.get(ruta, { params: { estado: filtros.estado, nombreCliente: 'Todos' } })
     setSalida(data)
-  }
-
-  // VULNERABILIDAD (SSRF): el usuario decide a que URL accede el servidor
-  const consultarUrl = async (evento) => {
-    evento.preventDefault()
-    setError(null)
-    try {
-      const { data } = await cliente.post('/integraciones/consultar-url', null, { params: { url } })
-      setSalida(data)
-    } catch (e) {
-      setError(e.response?.data ?? e.message)
-    }
   }
 
   return (
@@ -99,14 +86,6 @@ export default function Reportes() {
         <h2>Estructura de la base de datos</h2>
         <button onClick={verEstructura}>Ver tablas</button>
         {tablas.length > 0 && <pre>{JSON.stringify(tablas, null, 2)}</pre>}
-      </section>
-
-      <section>
-        <h2>Verificar URL de proveedor</h2>
-        <form onSubmit={consultarUrl} style={{ display: 'flex', gap: 8 }}>
-          <input style={{ flex: 1 }} value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button type="submit">Consultar</button>
-        </form>
       </section>
 
       {salida && <pre style={{ background: '#e0f2fe', padding: 12 }}>{String(salida)}</pre>}
